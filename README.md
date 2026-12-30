@@ -1,0 +1,123 @@
+# Arm wrestling referee assistant, phase 1
+
+Runs a match, records it, saves a clip around every event and collects checked labels.
+It does not judge anything yet: the referee makes every call. Everything runs on your
+own computer. With an online database it needs internet while you use it. With a database on this
+computer it needs none.
+
+## Install
+
+You need Python 3.12 or newer and the address (URL) of a PostgreSQL database, version 14 or newer. You do not need a GPU or FFmpeg.
+
+**Windows 11.** Install Python from python.org, unzip this folder and open PowerShell in it.
+Run the setup, put your database address in `.env` as `DATABASE_URL`, then start the app:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1
+```
+
+**Ubuntu.** On 24.04 or newer:
+
+```bash
+sudo apt install python3-venv
+bash scripts/setup.sh
+nano .env    # put your database address after DATABASE_URL=
+bash scripts/start.sh
+```
+
+On 22.04, whose own Python is too old, replace the first line with these two. They add a
+separate Python for this app and leave the system one alone:
+
+```bash
+sudo apt install -y curl
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Then open http://localhost:8000. Press Ctrl+C in the terminal to stop.
+
+## Try it with the sample video
+
+1. **Cameras**, then **Add video file**. Pick `sample-match.mp4` and add it.
+2. **Mark the table**: click the pads, pegs and centre line. Later phases need this. You can skip it today.
+3. **Referee**: type two names and open the match.
+4. Press **Ready**, then **Play**. Press **Go** when the video says GO (4 s).
+5. At 8 s the right elbow lifts: press **Elbow off pad** on the right.
+6. At 12 s press **Wins by pin** on the left, then **Finish match**.
+7. **Review** opens. Step to the exact frame, press **Use this frame**, then **Correct**.
+8. **Run this video again** repeats the match with Go at the same moment.
+
+For your own videos, copy them into `videos`. They are read in place and never changed.
+
+| Key | Does |
+| --- | --- |
+| R, G, S | Ready, Go, Stop |
+| Space | Play or pause a video |
+| Left, right arrow | One frame back or forward |
+
+## Good to know
+
+- **Left and right** are as seen in the picture. For a pin, mark the winner. For anything else, mark the competitor at fault.
+- **Warnings and fouls** are counted as two warnings to a foul, and two fouls lose (2023 WAF rules). The app only shows this. The referee finishes the match.
+- **Elbow, shoulder and the like** record what was seen. They are not counted until you also press Warning or Foul.
+- **Several angles from files** must start at the same moment, because they share one play button.
+- **Live cameras** record from "Open match" until the match is finished.
+- **A lost camera** is retried until it returns. The match goes on.
+- **USB camera slow or dark?** Set `CAMERA_WIDTH`, `CAMERA_HEIGHT` and `CAMERA_FPS` in `.env` to a mode it supports.
+
+## Settings
+
+All settings are in `.env`, with a note on each. Restart the app after a change.
+
+**PostgreSQL** holds the matches, events and labels. Videos stay as files in `data`.
+Set `DATABASE_URL` in `.env`. The app makes its tables when it starts, so use a database of its own:
+it will not change tables that already exist with the same names.
+
+If an online database cannot be reached, recording goes on, but button presses are not
+saved and the dashboard says so. A far away database also makes each press take a second or
+two to show, though the saved time is the moment you pressed. For an event with poor internet, use a database on this
+computer. On Ubuntu this installs one and writes its address into `.env`:
+
+```bash
+bash scripts/setup-postgres.sh
+```
+
+To make one by hand, run this in `psql` as the `postgres` user:
+
+```sql
+CREATE USER referee WITH PASSWORD 'your-password';
+CREATE DATABASE referee OWNER referee;
+```
+
+Use only letters and numbers in the password. The tables are made when the app starts.
+
+To back up, copy the `data` folder and run `pg_dump`, using the address from `.env`:
+
+```bash
+pg_dump "postgresql://referee:your-password@localhost:5432/referee" > referee-backup.sql
+```
+
+**Scoreboard.** Set `WEBHOOK_URL` to receive each result as JSON. It is tried three times.
+
+**Another device.** `HOST=0.0.0.0` opens the dashboard to your network. There is no login.
+
+## Where things are
+
+| Folder | Holds |
+| --- | --- |
+| `app/cameras` | One interface for USB, network and file. Operating system differences are only in `live.py` |
+| `app/match` | Match states, rules for counting fouls, and the service that ties it together |
+| `app/recording` | Full recordings and clips |
+| `app/detectors` | Where automatic judging plugs in, with a dummy to copy |
+| `app/db`, `app/api`, `app/events` | Tables, endpoints, live updates |
+| `web` | The dashboard. No build step |
+| `training` | Export of checked labels |
+| `data` | Your recordings and clips. Back this up together with the database |
+
+**Add a detector:** subclass `Detector` in `app/detectors/base.py`, register it in
+`app/detectors/__init__.py`, and set `DETECTOR` in `.env`. Try `DETECTOR=dummy` first.
+
+**Export labels:** `python -m training.export_labels labels.csv`, using the Python in `.venv`.
+
+**Tests:** `.venv\Scripts\python -m pytest` on Windows, `.venv/bin/python -m pytest` on Ubuntu.
+They use a temporary SQLite file. To test on PostgreSQL, set `TEST_DATABASE_URL` to an **empty test database**. The tests delete its tables.

@@ -1,0 +1,82 @@
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+
+from app.match.state import EVENT_TYPES
+
+Side = Literal["left", "right"]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+Unit = Annotated[float, Field(ge=0, le=1)]  # share of the picture's width or height
+Point = tuple[Unit, Unit]
+Quad = Annotated[list[Point], Field(min_length=4, max_length=4)]
+Time = Annotated[float, Field(ge=0, allow_inf_nan=False)]
+
+
+def known_event_type(value: str | None) -> str | None:
+    if value is not None and value not in EVENT_TYPES:
+        raise ValueError("Unknown event type")
+    return value
+
+
+class Calibration(BaseModel):
+    """Left and right are as seen in the picture."""
+    model_config = ConfigDict(extra="forbid")
+    pin_pad_left: Quad
+    pin_pad_right: Quad
+    elbow_pad_left: Quad
+    elbow_pad_right: Quad
+    peg_left: Point
+    peg_right: Point
+    centre_line: Annotated[list[Point], Field(min_length=2, max_length=2)]
+
+
+class CameraIn(BaseModel):
+    name: Name
+    position: Literal["front", "opposite", "overhead", "other"] = "front"
+    kind: Literal["usb", "network", "file"]
+    source: Annotated[str, Field(min_length=1, max_length=1000)]
+
+
+class CameraPatch(BaseModel):
+    name: Name | None = None
+    position: Literal["front", "opposite", "overhead", "other"] | None = None
+    enabled: bool | None = None
+    calibration: Calibration | None = None
+    go_marks: list[Time] | None = None
+
+
+class MatchIn(BaseModel):
+    left_name: Name
+    right_name: Name
+    arm: Literal["left", "right"] = "right"
+    table_name: Annotated[str, Field(max_length=50)] = ""
+    scoreboard_id: Annotated[str, Field(max_length=100)] = ""
+    camera_ids: Annotated[list[int], Field(min_length=1, max_length=4)]
+    auto_go_t: Time | None = None
+
+
+class FinishIn(BaseModel):
+    winner: Side | None = None
+    reason: Literal["pin", "fouls", "forfeit", "no_result"]
+
+
+class EventIn(BaseModel):
+    type: str
+    side: Side | None = None
+    t: Time | None = None
+    _type = field_validator("type")(known_event_type)
+
+
+class ReviewIn(BaseModel):
+    verdict: Literal["correct", "wrong", "unclear"]
+    corrected_type: str | None = None
+    corrected_side: Side | None = None
+    corrected_t: Time | None = None
+    note: Annotated[str, Field(max_length=2000)] = ""
+    reviewer: Annotated[str, Field(max_length=100)] = ""
+    _type = field_validator("corrected_type")(known_event_type)
+
+
+class TransportIn(BaseModel):
+    action: Literal["play", "pause", "seek", "step", "rate", "restart"]
+    value: Annotated[float, Field(allow_inf_nan=False)] | None = None
