@@ -70,3 +70,14 @@ def test_label_with_the_old_part_names_is_made_again(client, folder):
     (folder / "labels" / "a.jpg.json").write_text(json.dumps({"status": "done", "points": {"pin_pad_left": SQUARE}}))
     assert client.get("/api/images").json()["images"][0]["status"] is None
     assert client.get("/api/images/label/a.jpg").json() is None
+
+
+def test_pictures_from_a_video(video, tmp_path):
+    import cv2
+
+    from training.video_pictures import take
+
+    assert take(video, tmp_path, every=0.4, most=3) == 3
+    pictures = sorted(tmp_path.glob("*.jpg"))
+    assert len(pictures) == 3
+    assert cv2.imread(str(pictures[0])).shape == (96, 160, 3)

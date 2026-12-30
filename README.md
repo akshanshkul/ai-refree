@@ -85,6 +85,10 @@ This teaches a model, in a later phase, to find the pads, pegs and centre line b
 | Backspace | Undo the last point |
 | Left, right arrow | Previous, next picture |
 
+To take pictures out of your own or downloaded match videos, run
+`.venv\Scripts\python.exe training\video_pictures.py videos` on Windows, or
+`.venv/bin/python training/video_pictures.py videos` on Ubuntu. They appear on the page as well.
+
 Labels are saved as small files in `table_images/labels`. Back up the whole folder. It is not
 uploaded to GitHub.
 
