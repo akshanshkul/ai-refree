@@ -13,6 +13,7 @@ from app.config import settings
 from app.db.models import Camera, Clip, Match, Recording
 from app.db.session import Session
 from app.match.state import EVENT_TYPES
+from app.vision.overlay import annotated_jpeg
 
 router = APIRouter(prefix="/api")
 VIDEO_SUFFIXES = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".mts"}
@@ -50,6 +51,7 @@ def status(request: Request):
         "event_types": EVENT_TYPES,
         "active_match_id": active.id if active else None,
         "free_gb": round(shutil.disk_usage(settings.data_dir).free / 1e9, 1),
+        "show_detection": settings.show_detection,
         "detector": settings.detector,
         "webhook": bool(settings.webhook_url),
         "database": settings.db_url.split(":")[0].split("+")[0],
@@ -156,7 +158,7 @@ def camera_frame(request: Request, camera_id: int, width: int = 0):
 
 
 @router.get("/cameras/{camera_id}/stream")
-async def camera_stream(request: Request, camera_id: int):
+async def camera_stream(request: Request, camera_id: int, detect: bool = False):
     get_worker(request, camera_id)
     manager = request.app.state.cameras
 
@@ -169,7 +171,11 @@ async def camera_stream(request: Request, camera_id: int):
             # Browsers show a picture only once the next one arrives. A paused video
             # has no next one, so each picture that stays is sent a second time.
             if frame is not None and times <= 2:
-                _, data = await asyncio.to_thread(worker.jpeg, settings.preview_width)
+                if detect and settings.show_detection:
+                    if times == 1:
+                        data = await asyncio.to_thread(annotated_jpeg, frame.image, settings.preview_width)
+                else:
+                    _, data = await asyncio.to_thread(worker.jpeg, settings.preview_width)
                 yield b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % len(data) + data + b"\r\n"
             await asyncio.sleep(1 / settings.preview_fps)
 

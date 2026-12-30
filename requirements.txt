@@ -4,5 +4,7 @@ SQLAlchemy==2.1.10
 psycopg[binary]==3.3.11
 opencv-python-headless==5.1.0.95
 av==19.1.0
+onnxruntime-directml==1.24.4; sys_platform == "win32"
+onnxruntime==1.32.0; sys_platform != "win32"
 numpy==2.6.0
 pydantic-settings==2.16.4

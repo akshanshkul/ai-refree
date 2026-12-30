@@ -57,6 +57,18 @@ Videos are read in place and never changed.
 | Space | Play or pause a video |
 | Left, right arrow | One frame back or forward |
 
+## Automatic detection
+
+During a match the app finds the two competitors by itself and draws their shoulders, elbows,
+wrists and grip on the video: blue for the left competitor, red for the right. It looks at every
+picture again, so the camera and the table may move. **Show detection** turns it off and on.
+
+- It says "Competitors not found" rather than guess. This is normal in very wide or very close shots.
+- If the referee's arms cover a competitor it can still pick the wrong arm.
+- Pads, pegs and the centre line are not found yet. They need your labelled pictures, see below.
+- Recordings and clips stay clean, without the drawing.
+- It uses the graphics card on Windows if it can. Set `SHOW_DETECTION=false` in `.env` on a slow computer.
+
 ## Label table pictures
 
 This teaches a model, in a later phase, to find the pads, pegs and centre line by itself.
@@ -125,6 +137,8 @@ pg_dump "postgresql://referee:your-password@localhost:5432/referee" > referee-ba
 **Another device.** `HOST=0.0.0.0` opens the dashboard to your network. There is no login.
 
 ## Where things are
+
+`app/vision/` finds the competitors, with the model in `models/`.
 
 | Folder | Holds |
 | --- | --- |

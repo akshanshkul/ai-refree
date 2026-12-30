@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     preview_width: int = 960
     preview_fps: int = 20
 
+    show_detection: bool = True
     detector: str = "none"  # "none" or "dummy"
     webhook_url: str = ""
 

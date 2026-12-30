@@ -1,5 +1,5 @@
 // Shared state and small helpers.
-export const app = { cameras: [], match: null, types: {}, tick: null, activeId: null };
+export const app = { cameras: [], match: null, types: {}, tick: null, activeId: null, canDetect: false };
 
 export async function api(path, body, method) {
   const response = await fetch("/api" + path, {

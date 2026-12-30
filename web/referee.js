@@ -6,6 +6,9 @@ const STATES = {
 const CALLS = ["warning", "foul"];
 const SEEN = ["elbow", "shoulder", "false_start", "peg", "slip"];
 
+// Remembered in this browser.
+const detecting = () => app.canDetect && localStorage.getItem("detect") !== "off";
+
 let root, ui, viewing, thumbTimer, dragging = false;
 
 export function open(element) {
@@ -124,6 +127,10 @@ function drawMatch() {
     finish: h("button", { onclick: finishMatch }, "Finish match"),
     events: h("ul.events"), thumbs: h("div.thumbs"),
     recording: h("p.quiet"),
+    detect: app.canDetect && h("button", {
+      title: "Shows the arms and grip that the app finds. The picture is less smooth on a slow computer",
+      onclick: () => { localStorage.setItem("detect", detecting() ? "off" : "on"); showCamera(viewing); },
+    }, "Show detection"),
   };
   const play = match.mode === "file" ? drawPlayback() : null;
   root.replaceChildren(h("div.match", {}, left.node,
@@ -133,7 +140,7 @@ function drawMatch() {
       play,
       ui.thumbs,
       h("div.calls", {}, ui.ready, ui.go, ui.stop),
-      h("div.row", {}, ui.missed, ui.finish, ui.recording),
+      h("div.row", {}, ui.missed, ui.finish, ui.detect, ui.recording),
       ui.events),
     right.node));
   showCamera(viewing);
@@ -162,7 +169,8 @@ const togglePlay = () => control(app.tick?.transport.playing ? "pause" : "play")
 
 function showCamera(id) {
   viewing = id;
-  ui.screen.src = `/api/cameras/${id}/stream?${Date.now()}`;
+  ui.screen.src = `/api/cameras/${id}/stream?detect=${detecting()}&${Date.now()}`;
+  if (ui.detect) ui.detect.setAttribute("aria-pressed", detecting());
   clearInterval(thumbTimer);
   const others = app.match.camera_ids.filter((c) => c !== id);
   const images = others.map((c) => [c, h("img", { alt: "" })]);

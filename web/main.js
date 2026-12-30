@@ -41,6 +41,7 @@ function receive(message) {
 async function load() {
   const status = await api("/status");
   app.types = status.event_types;
+  app.canDetect = status.show_detection;
   app.activeId = status.active_match_id;
   app.cameras = await api("/cameras");
   app.match = app.activeId ? await api(`/matches/${app.activeId}`) : null;
