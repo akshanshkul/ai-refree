@@ -17,6 +17,7 @@ from app.cameras.manager import CameraManager
 from app.config import ROOT, settings
 from app.db.session import init_db
 from app.events.hub import Hub
+from app.labels import NoImage
 from app.match.service import MatchService, NotFound
 from app.match.state import NotAllowed
 
@@ -73,8 +74,9 @@ async def not_allowed(_request: Request, exc: NotAllowed):
     return JSONResponse({"detail": str(exc)}, 409)
 
 
+@app.exception_handler(NoImage)
 @app.exception_handler(NotFound)
-async def not_found(_request: Request, exc: NotFound):
+async def not_found(_request: Request, exc: NotFound | NoImage):
     return JSONResponse({"detail": str(exc)}, 404)
 
 

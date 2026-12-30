@@ -3,7 +3,8 @@ import tempfile
 from pathlib import Path
 
 # Before the app is imported, so that tests never touch real data.
-os.environ.update(DATA_DIR=tempfile.mkdtemp(), VIDEO_DIR=tempfile.mkdtemp(), DETECTOR="none", WEBHOOK_URL="")
+os.environ.update(DATA_DIR=tempfile.mkdtemp(), VIDEO_DIR=tempfile.mkdtemp(), IMAGE_DIR=tempfile.mkdtemp(),
+                  DETECTOR="none", WEBHOOK_URL="")
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{os.environ['DATA_DIR']}/test.db"
 
 import pytest  # noqa: E402

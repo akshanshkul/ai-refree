@@ -2,6 +2,7 @@
 __pycache__/
 .env
 data/
+table_images/
 videos/*
 !videos/sample-match.mp4
 labels.csv

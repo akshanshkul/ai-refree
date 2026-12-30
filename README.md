@@ -55,6 +55,25 @@ For your own videos, copy them into `videos`. They are read in place and never c
 | Space | Play or pause a video |
 | Left, right arrow | One frame back or forward |
 
+## Label table pictures
+
+This teaches a model, in a later phase, to find the pads, pegs and centre line by itself.
+
+1. Copy JPG, PNG or WebP pictures into `table_images`. Folders inside it are fine.
+2. Open **Table labels** and click each part as asked. The magnifier helps with exact corners.
+3. Press Enter to save and go to the next picture. You can stop and carry on any time.
+
+| Key | Does |
+| --- | --- |
+| H | This point is hidden, for example behind an arm. Do not guess |
+| J | The rest of this part is hidden |
+| C | Copy the marks of the last saved picture. Drag any that are off |
+| Backspace | Undo the last point |
+| Left, right arrow | Previous, next picture |
+
+Labels are saved as small files in `table_images/labels`. Back up the whole folder. It is not
+uploaded to GitHub.
+
 ## Good to know
 
 - **Left and right** are as seen in the picture. For a pin, mark the winner. For anything else, mark the competitor at fault.
@@ -110,6 +129,7 @@ pg_dump "postgresql://referee:your-password@localhost:5432/referee" > referee-ba
 | `app/recording` | Full recordings and clips |
 | `app/detectors` | Where automatic judging plugs in, with a dummy to copy |
 | `app/db`, `app/api`, `app/events` | Tables, endpoints, live updates |
+| `app/labels.py` | Labels of table pictures |
 | `web` | The dashboard. No build step |
 | `training` | Export of checked labels |
 | `data` | Your recordings and clips. Back this up together with the database |

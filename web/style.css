@@ -136,3 +136,13 @@ dialog::backdrop { background: #1c2b33aa; }
   .play { grid-template-columns: 1fr auto; }
   .seek { grid-row: 2; grid-column: 1 / -1; }
 }
+.hint { font-size: 1.3rem; font-weight: 600; min-height: 1.4em; }
+.canvas { overflow: hidden; }
+.loupe {
+  position: absolute; width: 150px; height: 150px; border: 2px solid #fff; background-color: #000;
+  background-repeat: no-repeat; pointer-events: none;
+}
+.loupe::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(#ffd24a, #ffd24a) center / 1px 24px no-repeat, linear-gradient(#ffd24a, #ffd24a) center / 24px 1px no-repeat;
+}

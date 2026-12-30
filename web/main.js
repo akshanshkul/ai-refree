@@ -1,9 +1,10 @@
 import { api, app, attempt, toast } from "./lib.js";
 import * as cameras from "./cameras.js";
+import * as labels from "./labels.js";
 import * as referee from "./referee.js";
 import * as review from "./review.js";
 
-const pages = { referee, review, cameras };
+const pages = { referee, review, cameras, labels };
 const root = document.getElementById("page");
 let page = null;
 

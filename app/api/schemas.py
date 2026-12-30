@@ -1,7 +1,8 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
+from app.labels import PARTS
 from app.match.state import EVENT_TYPES
 
 Side = Literal["left", "right"]
@@ -80,3 +81,18 @@ class ReviewIn(BaseModel):
 class TransportIn(BaseModel):
     action: Literal["play", "pause", "seek", "step", "rate", "restart"]
     value: Annotated[float, Field(allow_inf_nan=False)] | None = None
+
+
+class LabelIn(BaseModel):
+    status: Literal["done", "skipped"]
+    points: dict[str, list[Point | None]] | None = None  # None is a hidden point
+
+    @model_validator(mode="after")
+    def complete(self):
+        if self.status == "skipped":
+            self.points = None
+        elif self.points is None or {k: len(v) for k, v in self.points.items()} != PARTS:
+            raise ValueError("Mark every part, or mark it as hidden")
+        elif not any(p for part in self.points.values() for p in part):
+            raise ValueError("Everything is hidden. Skip this picture instead")
+        return self

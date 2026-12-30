@@ -6,7 +6,8 @@ from fastapi import APIRouter, HTTPException, Request, Response, WebSocket, WebS
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import func, select
 
-from app.api.schemas import CameraIn, CameraPatch, EventIn, FinishIn, MatchIn, ReviewIn, TransportIn
+from app.api.schemas import CameraIn, CameraPatch, EventIn, FinishIn, LabelIn, MatchIn, ReviewIn, TransportIn
+from app import labels
 from app.cameras.manager import MAX_CAMERAS, check_source
 from app.config import settings
 from app.db.models import Camera, Clip, Match, Recording
@@ -298,6 +299,28 @@ def recording_video(recording_id: int):
     if recording is None or recording.status != "ready":
         raise HTTPException(404, "This recording is not ready")
     return video_response(recording.path)
+
+
+# ---- table pictures to label ----
+
+@router.get("/images")
+def list_images():
+    return labels.list_images()
+
+
+@router.get("/images/file/{name:path}")
+def image_file(name: str):
+    return FileResponse(labels.image_path(name), headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/images/label/{name:path}")
+def get_label(name: str):
+    return labels.read_label(name)
+
+
+@router.put("/images/label/{name:path}")
+def put_label(name: str, body: LabelIn):
+    return labels.save_label(name, body.status, body.points)
 
 
 # ---- live updates ----

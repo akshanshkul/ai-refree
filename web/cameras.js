@@ -2,7 +2,7 @@ import { api, app, attempt, clock, field, h, openDialog, options, toast } from "
 
 const POSITIONS = [["front", "Front, referee's side"], ["opposite", "Opposite side"], ["overhead", "Overhead"], ["other", "Other"]];
 const STATUS = { ok: "Working", starting: "Starting", off: "Off" };
-const PARTS = [
+export const PARTS = [
   ["pin_pad_left", "Left pin pad", 4], ["pin_pad_right", "Right pin pad", 4],
   ["elbow_pad_left", "Left elbow pad", 4], ["elbow_pad_right", "Right elbow pad", 4],
   ["peg_left", "Left peg", 1], ["peg_right", "Right peg", 1], ["centre_line", "Centre line", 2],

@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     database_url: str = ""
     data_dir: Path = Path("data")
     video_dir: Path = Path("videos")
+    image_dir: Path = Path("table_images")
 
     clip_before_s: float = 5.0
     clip_after_s: float = 3.0
@@ -28,7 +29,7 @@ class Settings(BaseSettings):
     webhook_url: str = ""
 
     def model_post_init(self, _context) -> None:
-        for name in ("data_dir", "video_dir"):
+        for name in ("data_dir", "video_dir", "image_dir"):
             path = getattr(self, name)
             if not path.is_absolute():
                 setattr(self, name, ROOT / path)
