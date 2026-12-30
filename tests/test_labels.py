@@ -81,3 +81,43 @@ def test_pictures_from_a_video(video, tmp_path):
     pictures = sorted(tmp_path.glob("*.jpg"))
     assert len(pictures) == 3
     assert cv2.imread(str(pictures[0])).shape == (96, 160, 3)
+
+
+def test_training_set(folder, tmp_path):
+    from app.labels import save_label
+    from training.table_data import build, match_of, mirror
+
+    left = marks(elbow_pad_left=[list(p) for p in SQUARE], peg_near=[None])
+    turned = mirror(left)
+    assert turned["elbow_pad_right"] == [[1 - x, y] for x, y in (SQUARE[1], SQUARE[0], SQUARE[3], SQUARE[2])]
+    assert turned["peg_near"] == [None]
+    assert mirror(turned)["elbow_pad_left"] == [pytest.approx(p) for p in SQUARE]
+
+    assert match_of("internet/2-more/match012_3.jpg") == match_of("internet/1-first/match012.jpg")
+    assert match_of("from_videos/final_00001200.jpg") == match_of("from_videos/final_00003400.jpg")
+    assert match_of("IMG_1201.jpg") != match_of("IMG_1202.jpg")
+
+    for n in range(6):
+        for name in (f"match00{n}.jpg", f"match00{n}_2.jpg"):
+            cv2.imwrite(str(folder / name), np.zeros((20, 30, 3), np.uint8))
+            points = {part: [None] * count for part, count in PARTS.items()} | {"peg_near": [[0.5, 0.25]]}
+            save_label(name, "done", points)
+    save_label("a.jpg", "skipped", None)
+    out = tmp_path / "set"
+    assert build(folder, out) == (10, 2)
+    assert {match_of(p.name.split("_", 1)[1]) for p in (out / "images" / "val").iterdir()} == {"match004"}
+    assert len(list((out / "labels" / "train").iterdir())) == 20  # with the mirrored copies
+    for path in (out / "labels" / "train").iterdir():  # only the visible part is in it
+        assert path.read_text() == "4 0.5 0.25 0.08 0.08 0.5 0.25 2 0 0 0 0 0 0 0 0 0\n"
+
+
+def test_suggestions_need_a_trained_model(client, folder, monkeypatch):
+    from app.api import routes
+
+    monkeypatch.setattr(routes, "trained", lambda: False)
+    assert client.get("/api/images").json()["can_suggest"] is False
+    assert client.get("/api/images/suggest/a.jpg").status_code == 409
+    monkeypatch.setattr(routes, "trained", lambda: True)
+    monkeypatch.setattr(routes, "find_table", lambda image: {"peg_near": [(0.5, 0.5)], "peg_far": None})
+    points = client.get("/api/images/suggest/a.jpg").json()["points"]
+    assert points == {part: [None] * n for part, n in PARTS.items()} | {"peg_near": [[0.5, 0.5]]}

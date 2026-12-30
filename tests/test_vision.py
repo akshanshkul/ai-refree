@@ -13,7 +13,7 @@ def person(x, wrist, height=500, shoulder_y=200, other_wrist=None) -> Person:
     points[WRISTS[0]] = (*wrist, 0.9)
     if other_wrist:
         points[WRISTS[1]] = (*other_wrist, 0.9)
-    return Person(0.9, np.array([x - 80, 100, x + 80, 100 + height]), points)
+    return Person(0.9, np.array([x - 80, 100, x + 80, 100 + height]), 0, points)
 
 
 def test_competitors_and_not_the_referee():

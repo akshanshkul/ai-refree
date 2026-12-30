@@ -1,0 +1,6 @@
+# Only for training, in its own folder .venv-train, because these packages do not go together with the app's.
+ultralytics==8.4.266
+onnx==1.24.0
+onnxslim==0.1.101
+onnxruntime==1.24.4
+pydantic-settings==2.16.4

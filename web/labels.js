@@ -41,6 +41,7 @@ export async function open(element) {
     title: h("span.quiet.name"), map: h("div.map"), done: h("i"), view: h("div.view", { onwheel: wheel }), count: h("span.quiet"), hint: h("p.hint"), help: h("p.quiet.help"), parts: h("div.steps"),
     img: h("img", { alt: "Picture to mark", draggable: false, onload: fit }), marks: h("div"), loupe: h("div.loupe", { hidden: true }),
     save: h("button.main", { onclick: save }, "Save and next"),
+    suggest: found.can_suggest && h("button", { onclick: suggest }, "Let the app mark it (A)"),
     copy: h("button", { onclick: copyPrevious }, "Copy marks of last picture (C)"),
     mine: h("button.keep", { onclick: () => showMine(ui.gallery.hidden) }), gallery: h("div.stack", { hidden: true }),
     corner: h("button", { onclick: () => hide(1) }, "Hide point (H)"),
@@ -54,7 +55,7 @@ export async function open(element) {
       ui.map, ui.parts, ui.save,
       h("div.pair", {}, ui.part, ui.corner, h("button", { onclick: undo }, "Undo (Bksp)"),
         h("button", { onclick: skip }, "Skip (S)")),
-      ui.copy,
+      ui.suggest, ui.copy,
       h("div.trio", {}, h("button", { onclick: () => go(index - 1) }, "Previous"), h("button", { onclick: () => go(index + 1) }, "Next"),
         h("button", { onclick: () => go(nextOpen()) }, "Unmarked")),
       ui.mine),
@@ -321,6 +322,20 @@ function copyPrevious() {
   draw();
 }
 
+// The table finder marks the picture, and the user corrects it.
+async function suggest() {
+  if (!images || !ui.suggest) return;
+  const to = index;
+  const found = await attempt(() => api(url("suggest", images[to].name)));
+  if (!found || !ui || index !== to) return;
+  const marks = PARTS.flatMap(([part]) => found.points[part]);
+  if (!marks.some(Boolean)) return toast("The app does not find a table here. Mark it by hand");
+  points = marks;
+  history = [];
+  current = -1;
+  draw();
+}
+
 async function store(body) {
   const image = images[index];
   ui.ready = false;
@@ -356,7 +371,7 @@ function key(event) {
   if (!ui?.ready || !ui.gallery.hidden || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
   const number = Number(event.key) - 1;
   const action = PARTS[number] ? () => choosePart(number) : {
-    h: () => hide(1), j: () => hide(4), c: copyPrevious, s: skip, backspace: undo, enter: save,
+    h: () => hide(1), j: () => hide(4), c: copyPrevious, a: suggest, s: skip, backspace: undo, enter: save,
     arrowleft: () => go(index - 1), arrowright: () => go(index + 1),
   }[event.key.toLowerCase()];
   if (!action) return;

@@ -2,6 +2,8 @@ import asyncio
 import shutil
 from pathlib import Path
 
+import cv2
+import numpy as np
 from fastapi import APIRouter, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import func, select
@@ -14,6 +16,7 @@ from app.db.models import Camera, Clip, Match, Recording
 from app.db.session import Session
 from app.match.state import EVENT_TYPES
 from app.vision.overlay import annotated_jpeg
+from app.vision.table import find_table, trained
 
 router = APIRouter(prefix="/api")
 VIDEO_SUFFIXES = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".mts"}
@@ -313,7 +316,7 @@ def recording_video(recording_id: int):
 
 @router.get("/images")
 def list_images():
-    return labels.list_images()
+    return {**labels.list_images(), "can_suggest": trained()}
 
 
 @router.get("/images/file/{name:path}")
@@ -324,6 +327,19 @@ def image_file(name: str):
 @router.get("/images/label/{name:path}")
 def get_label(name: str):
     return labels.read_label(name)
+
+
+@router.get("/images/suggest/{name:path}")
+def suggest_label(name: str):
+    """What the table finder sees, for the user to correct. A part that it does not find has only None."""
+    path = labels.image_path(name)
+    if not trained():
+        raise HTTPException(409, "The table finder is not trained yet")
+    image = cv2.imdecode(np.frombuffer(path.read_bytes(), np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        raise HTTPException(422, "This picture cannot be opened")
+    table = find_table(image) or {}
+    return {"points": {part: table.get(part) or [None] * count for part, count in labels.PARTS.items()}}
 
 
 @router.put("/images/label/{name:path}")

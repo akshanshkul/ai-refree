@@ -6,8 +6,9 @@ import cv2
 import numpy as np
 
 from app.config import ROOT
-from app.vision.body import ELBOWS, SHOULDERS, WRISTS, BodyModel, Person
+from app.vision.body import ELBOWS, SHOULDERS, WRISTS, Person, PoseModel
 from app.vision.pair import Pair, find_pair
+from app.vision.table import Table, find_table
 
 BLUE, RED, YELLOW = (163, 79, 31), (38, 46, 190), (74, 210, 255)  # as on the dashboard, in BGR
 WHITE = (255, 255, 255)
@@ -15,7 +16,7 @@ WHITE = (255, 255, 255)
 log = logging.getLogger(__name__)
 
 _lock = threading.Lock()
-_model: BodyModel | None = None
+_model: PoseModel | None = None
 _failed = False
 
 
@@ -23,7 +24,7 @@ def detect(image: np.ndarray) -> Pair | None:
     global _model
     with _lock:  # one picture at a time, also with several dashboards open
         if _model is None:
-            _model = BodyModel(ROOT / "models" / "yolo26s-pose.onnx")
+            _model = PoseModel(ROOT / "models" / "yolo26s-pose.onnx")
             log.warning("Detection runs on the %s", _model.device)
         people = _model.find(image)
     return find_pair(people, image.shape[0])
@@ -39,6 +40,18 @@ def _arm(image: np.ndarray, person: Person, arm: int, colour, width: int) -> Non
     for point in at.values():
         cv2.circle(image, point, width + 3, WHITE, -1, cv2.LINE_AA)
         cv2.circle(image, point, width + 1, colour, -1, cv2.LINE_AA)
+
+
+def draw_table(image: np.ndarray, table: Table) -> None:
+    h, w = image.shape[:2]
+    width = max(1, w // 400)
+    for part, own in table.items():
+        points = [(int(p[0] * w), int(p[1] * h)) for p in own or [] if p]
+        colour = {"elbow_pad_left": (255, 176, 127), "elbow_pad_right": (149, 156, 255)}.get(part, YELLOW if "pin" not in part else WHITE)
+        if len(points) > 1:
+            cv2.polylines(image, [np.array(points)], len(points) == 4, colour, width + 1, cv2.LINE_AA)
+        for point in points:
+            cv2.circle(image, point, width + 2, colour, -1, cv2.LINE_AA)
 
 
 def draw(image: np.ndarray, pair: Pair | None) -> None:
@@ -65,7 +78,10 @@ def annotated_jpeg(image: np.ndarray, max_width: int) -> bytes:
     global _failed
     if not _failed:
         try:
-            draw(image, detect(image))
+            pair, table = detect(image), find_table(image)  # both before drawing on it
+            if table:
+                draw_table(image, table)
+            draw(image, pair)
         except Exception:  # the match must go on without detection
             _failed = True
             log.exception("Detection does not work on this computer, showing the plain video")

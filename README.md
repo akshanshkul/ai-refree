@@ -65,7 +65,7 @@ picture again, so the camera and the table may move. **Show detection** turns it
 
 - It says "Competitors not found" rather than guess. This is normal in very wide or very close shots.
 - If the referee's arms cover a competitor it can still pick the wrong arm.
-- Pads, pegs and the centre line are not found yet. They need your labelled pictures, see below.
+- Pads, pegs and the centre line are found after you train the table finder, see below.
 - Recordings and clips stay clean, without the drawing.
 - It uses the graphics card on Windows if it can. Set `SHOW_DETECTION=false` in `.env` on a slow computer.
 
@@ -83,6 +83,7 @@ This teaches a model, in a later phase, to find the pads, pegs and centre line b
 | J | This part, or the rest of it, is not visible |
 | 1 to 7 | Go to that part, for example 3 for the left elbow pad |
 | C | Copy the marks of the last saved picture. Hold Shift and drag to move them all, or drag one |
+| A | Let the app mark the picture, after training |
 | S | Skip a picture that is no use |
 | Mouse wheel | Zoom in on a table that is far away |
 | Backspace | Undo the last point |
@@ -94,6 +95,24 @@ To take pictures out of your own or downloaded match videos, run
 
 Labels are saved as small files in `table_images/labels`. Back up the whole folder. It is not
 uploaded to GitHub.
+
+## Train the table finder
+
+Label at least 30 pictures from different matches first, better 135. Then run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\train.ps1
+```
+
+On Ubuntu: `bash scripts/train.sh`. The first time it downloads about 5 GB. An NVIDIA card with a
+recent driver makes training much faster. If its memory runs out, training goes on with fewer pictures at once.
+
+It keeps one match in five apart and checks itself on those. At the end it says how often it finds
+each part and how far off it is, and puts pictures to look at in `data/training/check`.
+
+The result is `models/table.onnx`. Restart the app, and it draws the table on the match video.
+On **Table labels**, press A to let the app mark a picture, correct it, and save. Then train again:
+more corrected pictures make it better. To use the result on another computer, copy that file.
 
 ## Good to know
 

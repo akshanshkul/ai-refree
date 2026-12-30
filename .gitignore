@@ -6,3 +6,5 @@ table_images/
 videos/*
 labels.csv
 .pytest_cache/
+.venv-train/
+models/table.onnx

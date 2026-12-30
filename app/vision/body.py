@@ -19,7 +19,8 @@ SEEN = 0.4  # below this the model is guessing where a point is
 class Person:
     score: float
     box: np.ndarray  # x1, y1, x2, y2 in pixels
-    points: np.ndarray  # 17 x (x, y, confidence), in pixels
+    kind: int  # always 0 for people
+    points: np.ndarray  # 17 for a person, x (x, y, confidence), in pixels
 
     def seen(self, index: int) -> bool:
         return self.points[index, 2] >= SEEN
@@ -49,7 +50,9 @@ def open_session(path: Path):
     return onnxruntime.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
 
 
-class BodyModel:
+class PoseModel:
+    """Finds things with a fixed set of points: people, or the table."""
+
     def __init__(self, path: Path):
         self.session = open_session(path)
         self.input = self.session.get_inputs()[0].name
@@ -58,7 +61,7 @@ class BodyModel:
     def device(self) -> str:
         return "processor" if self.session.get_providers()[0] == "CPUExecutionProvider" else "graphics card"
 
-    def find(self, image: np.ndarray, min_score: float = 0.3) -> list[Person]:
+    def find(self, image: np.ndarray, min_score: float = 0.3, points: int = 17) -> list[Person]:
         h, w = image.shape[:2]
         scale = min(SIZE / w, SIZE / h)
         nw, nh = round(w * scale), round(h * scale)
@@ -67,15 +70,18 @@ class BodyModel:
         canvas[top:top + nh, left:left + nw] = cv2.resize(image, (nw, nh), interpolation=cv2.INTER_LINEAR)
         tensor = canvas[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255
         rows = self.session.run(None, {self.input: tensor})[0][0].T
-        rows = rows[rows[:, 4] >= min_score]
+        kinds = rows.shape[1] - 4 - 3 * points
+        scores = rows[:, 4:4 + kinds].max(axis=1)
+        rows, scores = rows[scores >= min_score], scores[scores >= min_score]
+        kind = rows[:, 4:4 + kinds].argmax(axis=1)
         boxes = np.column_stack([rows[:, 0] - rows[:, 2] / 2, rows[:, 1] - rows[:, 3] / 2, rows[:, 2], rows[:, 3]])
-        keep = cv2.dnn.NMSBoxes(boxes.tolist(), rows[:, 4].tolist(), min_score, 0.6) if len(rows) else []
+        keep = cv2.dnn.NMSBoxesBatched(boxes.tolist(), scores.tolist(), kind.tolist(), min_score, 0.6) if len(rows) else []
         people = []
         for i in np.array(keep, dtype=int).flatten():
-            points = rows[i, 5:].reshape(17, 3).copy()
-            points[:, 0] = (points[:, 0] - left) / scale
-            points[:, 1] = (points[:, 1] - top) / scale
+            spots = rows[i, 4 + kinds:].reshape(points, 3).copy()
+            spots[:, 0] = (spots[:, 0] - left) / scale
+            spots[:, 1] = (spots[:, 1] - top) / scale
             x, y, bw, bh = boxes[i]
             box = (np.array([x, y, x + bw, y + bh]) - [left, top, left, top]) / scale
-            people.append(Person(float(rows[i, 4]), box, points))
+            people.append(Person(float(scores[i]), box, int(kind[i]), spots))
         return people
