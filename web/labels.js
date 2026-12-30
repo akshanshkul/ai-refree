@@ -3,7 +3,7 @@ import { PARTS } from "./cameras.js";
 import { api, attempt, h, toast } from "./lib.js";
 
 const CORNERS = ["top left corner", "top right corner", "bottom right corner", "bottom left corner"];
-const PLACE = { 1: ["middle"], 2: ["top end", "bottom end"], 4: CORNERS };
+const PLACE = { 1: ["bottom, where it meets the table"], 2: ["top end", "bottom end"], 4: CORNERS };
 // One entry per point to click: which part, and which point of it.
 const STEPS = PARTS.flatMap(([key, name, count]) => PLACE[count].map((place) => ({ key, name, place })));
 const NEAR_PX = 14;
