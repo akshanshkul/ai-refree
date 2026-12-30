@@ -147,3 +147,29 @@ dialog::backdrop { background: #1c2b33aa; }
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(#ffd24a, #ffd24a) center / 1px 24px no-repeat, linear-gradient(#ffd24a, #ffd24a) center / 24px 1px no-repeat;
 }
+
+/* Table labels: the controls sit right beside the picture, so the pointer travels little. */
+.label { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; align-items: start; }
+.side { display: grid; gap: 8px; }
+.side button { min-height: 34px; padding: 3px 10px; }
+.side .steps button { min-height: 28px; padding: 1px 10px; }
+.side h1 { font-size: 1.3rem; }
+.side .main { min-height: 42px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.progress { height: 6px; background: var(--line); margin-top: 6px; }
+.progress i { display: block; height: 100%; background: var(--go); }
+.map svg { width: 100%; max-height: 150px; display: block; }
+.map .top { fill: var(--ink); }
+.map text { fill: var(--quiet); font-size: 12px; text-anchor: middle; }
+.map g { fill: var(--quiet); stroke: var(--line); cursor: pointer; }
+.map [data-part="centre_line"] { stroke-width: 5; }
+.map g.marked { fill: #4fb87d; stroke: #4fb87d; }
+.map g.unseen { fill: none; stroke: var(--quiet); stroke-dasharray: 3 3; }
+.map g.now { fill: #ffd24a; stroke: #ffd24a; }
+.work { display: grid; gap: 8px; min-width: 0; }
+.name { overflow-wrap: anywhere; font-size: .9rem; }
+.view { overflow: hidden; background: #000; }
+.canvas b.now { background: #ffd24a; border-color: var(--ink); }
+@media (max-width: 760px) { .label { grid-template-columns: minmax(0, 1fr); } .work { grid-row: 1; } }
+.help { min-height: 1.4em; } /* the picture must not jump while marking */

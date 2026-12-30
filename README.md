@@ -74,14 +74,17 @@ picture again, so the camera and the table may move. **Show detection** turns it
 This teaches a model, in a later phase, to find the pads, pegs and centre line by itself.
 
 1. Copy JPG, PNG or WebP pictures into `table_images`. Folders inside it are fine.
-2. Open **Table labels** and click each part as asked. The magnifier helps with exact corners.
-3. Press Enter to save and go to the next picture. You can stop and carry on any time.
+2. Open **Table labels** and click the parts that you can see. The magnifier helps with exact corners.
+3. Press Enter to save at any time. Parts you did not mark are saved as not visible. It then opens the next picture. You can stop and carry on any time.
 
 | Key | Does |
 | --- | --- |
 | H | This point is hidden, for example behind an arm. Do not guess |
-| J | The rest of this part is hidden |
-| C | Copy the marks of the last saved picture. Drag any that are off |
+| J | This part, or the rest of it, is not visible |
+| 1 to 7 | Go to that part, for example 3 for the left elbow pad |
+| C | Copy the marks of the last saved picture. Hold Shift and drag to move them all, or drag one |
+| S | Skip a picture that is no use |
+| Mouse wheel | Zoom in on a table that is far away |
 | Backspace | Undo the last point |
 | Left, right arrow | Previous, next picture |
 
