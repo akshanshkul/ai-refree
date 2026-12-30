@@ -221,10 +221,12 @@ def test_camera_rules(client, video):
 def test_calibration(client, video):
     camera = add_camera(client, "file", video)
     quad = [[0.1, 0.1], [0.2, 0.1], [0.2, 0.2], [0.1, 0.2]]
-    marks = {"pin_pad_left": quad, "pin_pad_right": quad, "elbow_pad_left": quad, "elbow_pad_right": quad,
-             "peg_left": [0.3, 0.3], "peg_right": [0.6, 0.3], "centre_line": [[0.5, 0], [0.5, 1]]}
+    marks = {"pin_pad_near": quad, "pin_pad_far": quad, "elbow_pad_left": quad, "elbow_pad_right": quad,
+             "peg_near": [0.3, 0.3], "peg_far": [0.6, 0.3], "centre_line": [[0.5, 0], [0.5, 1]]}
     assert ok(client.patch(f"/api/cameras/{camera}", json={"calibration": marks}))["calibration"] == marks
-    marks["peg_left"] = [1.3, 0.3]
+    marks["elbow_pad_left"] = None  # behind the near pin pad
+    assert ok(client.patch(f"/api/cameras/{camera}", json={"calibration": marks}))["calibration"] == marks
+    marks["peg_near"] = [1.3, 0.3]
     assert client.patch(f"/api/cameras/{camera}", json={"calibration": marks}).status_code == 422
 
 

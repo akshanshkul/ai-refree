@@ -15,10 +15,11 @@ IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 # Pictures that browsers and OpenCV cannot open. Counted, so that they are not lost quietly.
 UNSUPPORTED = {".heic", ".heif", ".tif", ".tiff", ".raw", ".dng"}
 
-# Same parts as "Mark the table", with the number of points in each.
+# Same parts as "Mark the table", with the number of points in each. Near and far are
+# as seen from the camera: the pin pads and pegs are at the sides between the competitors.
 PARTS = {
-    "pin_pad_left": 4, "pin_pad_right": 4, "elbow_pad_left": 4, "elbow_pad_right": 4,
-    "peg_left": 1, "peg_right": 1, "centre_line": 2,
+    "pin_pad_near": 4, "pin_pad_far": 4, "elbow_pad_left": 4, "elbow_pad_right": 4,
+    "peg_near": 1, "peg_far": 1, "centre_line": 2,
 }
 
 Point = tuple[float, float] | None  # share of width and height, None when hidden
@@ -43,7 +44,11 @@ def label_path(name: str) -> Path:
 
 def read_label(name: str) -> dict | None:
     path = label_path(name)
-    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    label = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+    # Labels made before the parts were renamed have to be made again.
+    if label and label["points"] and label["points"].keys() != PARTS.keys():
+        return None
+    return label
 
 
 def list_images() -> dict:

@@ -20,15 +20,19 @@ def known_event_type(value: str | None) -> str | None:
 
 
 class Calibration(BaseModel):
-    """Left and right are as seen in the picture."""
+    """Where the table parts are in the picture. None if the camera cannot see the part.
+
+    The competitors stand left and right in the picture, and so do their elbow pads.
+    The pin pads and pegs are at the other two sides: near the camera and far from it.
+    """
     model_config = ConfigDict(extra="forbid")
-    pin_pad_left: Quad
-    pin_pad_right: Quad
-    elbow_pad_left: Quad
-    elbow_pad_right: Quad
-    peg_left: Point
-    peg_right: Point
-    centre_line: Annotated[list[Point], Field(min_length=2, max_length=2)]
+    pin_pad_near: Quad | None
+    pin_pad_far: Quad | None
+    elbow_pad_left: Quad | None
+    elbow_pad_right: Quad | None
+    peg_near: Point | None
+    peg_far: Point | None
+    centre_line: Annotated[list[Point], Field(min_length=2, max_length=2)] | None
 
 
 class CameraIn(BaseModel):

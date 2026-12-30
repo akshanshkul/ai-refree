@@ -22,7 +22,9 @@ def camera_json(camera: Camera, statuses: dict) -> dict:
     status = statuses.get(camera.id, {"status": "off", "message": ""})
     return {
         "id": camera.id, "name": camera.name, "position": camera.position, "kind": camera.kind,
-        "source": camera.source, "enabled": camera.enabled, "calibration": camera.calibration,
+        "source": camera.source, "enabled": camera.enabled,
+        # Marks made before the parts were renamed have to be made again.
+        "calibration": camera.calibration if camera.calibration and camera.calibration.keys() == labels.PARTS.keys() else None,
         "go_marks": camera.go_marks, **status,
     }
 

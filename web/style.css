@@ -119,6 +119,7 @@ dialog::backdrop { background: #1c2b33aa; }
 .canvas img { width: 100%; display: block; }
 .canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .canvas .left { fill: #1f4fa366; stroke: #7fb0ff; } .canvas .right { fill: #b3261e66; stroke: #ff9c95; }
+.canvas .pin_pad_near, .canvas .pin_pad_far { fill: #ffffff40; stroke: #fff; }
 .canvas .centre_line { stroke: #ffd24a; fill: none; }
 .canvas svg * { stroke-width: 2; vector-effect: non-scaling-stroke; }
 .canvas b { position: absolute; width: 10px; height: 10px; margin: -5px; border: 2px solid #fff; background: var(--ink); border-radius: 50%; pointer-events: none; }

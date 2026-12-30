@@ -36,18 +36,20 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 Then open http://localhost:8000. Press Ctrl+C in the terminal to stop.
 
-## Try it with the sample video
+## Try it with a match video
 
-1. **Cameras**, then **Add video file**. Pick `sample-match.mp4` and add it.
-2. **Mark the table**: click the pads, pegs and centre line. Later phases need this. You can skip it today.
+Use a real match with the competitors left and right in the picture and the camera standing still.
+
+1. Copy the video into `videos`, then **Cameras**, **Add video file**.
+2. **Mark the table**: click the pads, pegs and centre line. If the camera cannot see a part, say so. Later phases need this. You can skip it today.
 3. **Referee**: type two names and open the match.
-4. Press **Ready**, then **Play**. Press **Go** when the video says GO (4 s).
-5. At 8 s the right elbow lifts: press **Elbow off pad** on the right.
-6. At 12 s press **Wins by pin** on the left, then **Finish match**.
+4. Press **Ready**, then **Play**. Press **Go** when the referee starts the match.
+5. Press what you see, such as **Elbow off pad**, on the side of the competitor who did it.
+6. At the pin press **Wins by pin** on the winner's side, then **Finish match**.
 7. **Review** opens. Step to the exact frame, press **Use this frame**, then **Correct**.
 8. **Run this video again** repeats the match with Go at the same moment.
 
-For your own videos, copy them into `videos`. They are read in place and never changed.
+Videos are read in place and never changed.
 
 | Key | Does |
 | --- | --- |
@@ -76,6 +78,8 @@ uploaded to GitHub.
 
 ## Good to know
 
+- **Near and far.** The pin pads and pegs are at the two sides of the table between the competitors, so one
+  is near the camera and one is far. Elbow pads are left and right, one for each competitor.
 - **Left and right** are as seen in the picture. For a pin, mark the winner. For anything else, mark the competitor at fault.
 - **Warnings and fouls** are counted as two warnings to a foul, and two fouls lose (2023 WAF rules). The app only shows this. The referee finishes the match.
 - **Elbow, shoulder and the like** record what was seen. They are not counted until you also press Warning or Foul.

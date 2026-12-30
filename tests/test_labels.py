@@ -41,18 +41,18 @@ def test_label_a_picture(client, folder):
     url = "/api/images/label/hall 2/b%231.JPG"
     assert client.get("/api/images/file/hall 2/b%231.JPG").status_code == 200
     assert client.get(url).json() is None
-    body = {"status": "done", "points": marks(peg_left=[None], pin_pad_left=SQUARE[::-1])}
+    body = {"status": "done", "points": marks(peg_near=[None], pin_pad_near=SQUARE[::-1])}
     assert client.put(url, json=body).status_code == 200
     saved = json.loads((folder / "labels" / "hall 2" / "b#1.JPG.json").read_text())
-    assert saved["points"]["peg_left"] == [None]
-    assert saved["points"]["pin_pad_left"] == [list(p) for p in SQUARE]
+    assert saved["points"]["peg_near"] == [None]
+    assert saved["points"]["pin_pad_near"] == [list(p) for p in SQUARE]
     assert client.get(url).json() == saved
     assert client.put("/api/images/label/a.jpg", json={"status": "skipped"}).status_code == 200
     assert [i["status"] for i in client.get("/api/images").json()["images"]] == ["skipped", "done"]
 
 
 @pytest.mark.parametrize("points", [
-    None, marks(peg_left=[]), marks(peg_left=[[1.2, 0]]), {"peg_left": [[0, 0]]},
+    None, marks(peg_near=[]), marks(peg_near=[[1.2, 0]]), {"peg_near": [[0, 0]]},
     {part: [None] * n for part, n in PARTS.items()},
 ])
 def test_unfinished_labels_are_refused(client, folder, points):
@@ -63,3 +63,10 @@ def test_only_pictures_in_the_folder(client, folder):
     (folder.parent / "secret.jpg").write_bytes(b"x")
     for name in ("..%2Fsecret.jpg", "missing.jpg", "phone.HEIC", "labels"):
         assert client.get(f"/api/images/file/{name}").status_code == 404
+
+
+def test_label_with_the_old_part_names_is_made_again(client, folder):
+    (folder / "labels").mkdir()
+    (folder / "labels" / "a.jpg.json").write_text(json.dumps({"status": "done", "points": {"pin_pad_left": SQUARE}}))
+    assert client.get("/api/images").json()["images"][0]["status"] is None
+    assert client.get("/api/images/label/a.jpg").json() is None

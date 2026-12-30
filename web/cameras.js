@@ -3,9 +3,9 @@ import { api, app, attempt, clock, field, h, openDialog, options, toast } from "
 const POSITIONS = [["front", "Front, referee's side"], ["opposite", "Opposite side"], ["overhead", "Overhead"], ["other", "Other"]];
 const STATUS = { ok: "Working", starting: "Starting", off: "Off" };
 export const PARTS = [
-  ["pin_pad_left", "Left pin pad", 4], ["pin_pad_right", "Right pin pad", 4],
+  ["pin_pad_near", "Near pin pad", 4], ["pin_pad_far", "Far pin pad", 4],
   ["elbow_pad_left", "Left elbow pad", 4], ["elbow_pad_right", "Right elbow pad", 4],
-  ["peg_left", "Left peg", 1], ["peg_right", "Right peg", 1], ["centre_line", "Centre line", 2],
+  ["peg_near", "Near peg", 1], ["peg_far", "Far peg", 1], ["centre_line", "Centre line", 2],
 ];
 
 let root, grid, timer;
@@ -32,7 +32,7 @@ function refreshPictures() {
 
 export function camerasChanged() {
   if (!app.cameras.length) {
-    grid.replaceChildren(h("p", {}, "No cameras yet. Add the sample video to try the app, or a live camera to record a real match."));
+    grid.replaceChildren(h("p", {}, "No cameras yet. Add a video of a match to try the app, or a live camera to record a real match."));
     return;
   }
   grid.replaceChildren(...app.cameras.map(card));
@@ -104,10 +104,11 @@ async function addDialog(kind) {
 
 function calibrate(camera) {
   const saved = camera.calibration ?? {};
-  // Every part is a list of points here. Pegs are saved as a single point.
+  // Every part is a list of points here, or null if the camera cannot see it.
+  // Pegs are saved as a single point.
   const points = Object.fromEntries(PARTS.map(([key, , count]) =>
-    [key, saved[key] ? (count === 1 ? [saved[key]] : saved[key].map((p) => p)) : []]));
-  const firstOpen = () => PARTS.findIndex(([key, , count]) => points[key].length < count);
+    [key, saved[key] === null ? null : saved[key] ? (count === 1 ? [saved[key]] : saved[key].map((p) => p)) : []]));
+  const firstOpen = () => PARTS.findIndex(([key, , count]) => points[key] && points[key].length < count);
   let current = Math.max(0, firstOpen());
 
   const canvas = h("div.canvas", {
@@ -115,7 +116,7 @@ function calibrate(camera) {
       const [key, , count] = PARTS[current];
       const box = canvas.getBoundingClientRect();
       const share = (value, size) => Math.min(1, Math.max(0, value / size));
-      if (points[key].length >= count) points[key] = [];
+      if (!points[key] || points[key].length >= count) points[key] = [];
       points[key].push([share(event.clientX - box.left, box.width), share(event.clientY - box.top, box.height)]);
       if (points[key].length === count && firstOpen() >= 0) current = firstOpen();
       draw();
@@ -126,22 +127,29 @@ function calibrate(camera) {
   const hint = h("p");
   const save = h("button.main", {
     onclick: () => attempt(async () => {
-      const calibration = Object.fromEntries(PARTS.map(([key, , count]) => [key, count === 1 ? points[key][0] : points[key]]));
+      const calibration = Object.fromEntries(PARTS.map(([key, , count]) => [key, points[key] && count === 1 ? points[key][0] : points[key]]));
       await api(`/cameras/${camera.id}`, { calibration }, "PATCH");
       dialog.close();
       toast("Table marks saved");
     }),
   }, "Save marks");
+  const unseen = h("button", {
+    onclick: () => {
+      points[PARTS[current][0]] = null;
+      if (firstOpen() >= 0) current = firstOpen();
+      draw();
+    },
+  }, "The camera cannot see this part");
 
   function draw() {
-    const shapes = PARTS.filter(([key, , count]) => count > 1 && points[key].length > 1).map(([key]) => {
+    const shapes = PARTS.filter(([key, , count]) => count > 1 && points[key]?.length > 1).map(([key]) => {
       const side = key.endsWith("left") ? "left" : key.endsWith("right") ? "right" : key;
       const tag = key === "centre_line" ? "polyline" : "polygon";
       return `<${tag} class="${side}" points="${points[key].map(([x, y]) => `${x * 100},${y * 100}`).join(" ")}"/>`;
     });
     const svg = h("div");
     svg.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${shapes.join("")}</svg>`;
-    const dots = Object.values(points).flat().map(([x, y]) => {
+    const dots = Object.values(points).filter(Boolean).flat().map(([x, y]) => {
       const dot = h("b");
       dot.style.left = `${x * 100}%`;
       dot.style.top = `${y * 100}%`;
@@ -150,16 +158,16 @@ function calibrate(camera) {
     canvas.replaceChildren(img, svg.firstChild, ...dots);
     steps.replaceChildren(...PARTS.map(([key, text, count], i) => h("button", {
       "aria-pressed": i === current,
-      onclick: () => { current = i; if (points[key].length >= count) points[key] = []; draw(); },
-    }, `${text} ${points[key].length}/${count}`)));
+      onclick: () => { current = i; if (!points[key] || points[key].length >= count) points[key] = []; draw(); },
+    }, points[key] ? `${text} ${points[key].length}/${count}` : `${text}: not visible`)));
     const [, text, count] = PARTS[current];
     const done = firstOpen() < 0;
     hint.textContent = done ? "All marked. Choose a part to mark it again, or save."
       : `${text}: click ${count === 4 ? "its four corners, in order around the pad" : count === 2 ? "its two ends" : "its middle"}.`;
-    save.disabled = !done;
+    save.disabled = !done || Object.values(points).every((p) => p === null);
   }
   draw();
   const dialog = openDialog(h("dialog.wide.stack", {}, h("h2", {}, `Mark the table in ${camera.name}`), hint,
-    h("div.calib", {}, canvas, h("div.stack", {}, steps,
+    h("div.calib", {}, canvas, h("div.stack", {}, steps, unseen,
       h("div.row", {}, save, h("button", { onclick: () => dialog.close() }, "Cancel"))))));
 }
