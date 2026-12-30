@@ -62,7 +62,8 @@ def list_images() -> dict:
         elif suffix in IMAGE_SUFFIXES and path.is_file():
             name = path.relative_to(folder).as_posix()
             label = read_label(name)
-            images.append({"name": name, "status": label["status"] if label else None})
+            images.append({"name": name, "status": label["status"] if label else None,
+                           "points": label["points"] if label else None})
     return {"folder": str(folder), "images": images, "unsupported": unsupported}
 
 

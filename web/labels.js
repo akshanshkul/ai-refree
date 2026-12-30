@@ -42,6 +42,7 @@ export async function open(element) {
     img: h("img", { alt: "Picture to mark", draggable: false, onload: fit }), marks: h("div"), loupe: h("div.loupe", { hidden: true }),
     save: h("button.main", { onclick: save }, "Save and next"),
     copy: h("button", { onclick: copyPrevious }, "Copy marks of last picture (C)"),
+    mine: h("button.keep", { onclick: () => showMine(ui.gallery.hidden) }), gallery: h("div.stack", { hidden: true }),
     corner: h("button", { onclick: () => hide(1) }, "Hide point (H)"),
     part: h("button", { onclick: () => hide(4) }, "Not visible (J)"),
   };
@@ -55,8 +56,9 @@ export async function open(element) {
         h("button", { onclick: skip }, "Skip (S)")),
       ui.copy,
       h("div.trio", {}, h("button", { onclick: () => go(index - 1) }, "Previous"), h("button", { onclick: () => go(index + 1) }, "Next"),
-        h("button", { onclick: () => go(nextOpen()) }, "Unmarked"))),
-    h("div.work", {}, h("div", {}, ui.hint, ui.help), ui.view, ui.title)));
+        h("button", { onclick: () => go(nextOpen()) }, "Unmarked")),
+      ui.mine),
+    ui.work = h("div.work", {}, h("div", {}, ui.hint, ui.help), ui.view, ui.title), ui.gallery));
   document.addEventListener("keydown", key);
   addEventListener("resize", fit);
   await go(nextOpen());
@@ -115,6 +117,39 @@ async function go(to) {
   if (images[to + 1]) new Image().src = "/api" + url("file", images[to + 1].name); // so that it opens at once
 }
 
+// Every picture that has been labelled, with its marks, to check them at a glance.
+function showMine(show, status = "done") {
+  ui.gallery.hidden = !show;
+  ui.work.hidden = show;
+  root.firstChild.classList.toggle("checking", show); // the marking buttons act on the picture that is now out of sight
+  draw();
+  if (!show) return fit();
+  const count = (kind) => images.filter((i) => i.status === kind).length;
+  const cards = images.map((image, i) => ({ image, i })).filter(({ image }) => image.status === status).map(({ image, i }) => {
+    const marks = image.points && PARTS.flatMap(([part]) => image.points[part]);
+    const seen = image.points ? PARTS.filter(([part]) => image.points[part].some(Boolean)).map(([, name]) => name) : [];
+    const overlay = h("div");
+    if (marks) renderMarks(overlay, marks);
+    return h("button.mine", { title: "Open this picture to correct it", onclick: () => openSaved(i) },
+      h("div.canvas", {}, h("img", { src: "/api" + url("file", image.name), loading: "lazy", alt: "" }), overlay),
+      h("strong", {}, `Picture ${i + 1}`), h("span.quiet", {}, seen.join(", ") || "Skipped"));
+  });
+  ui.gallery.replaceChildren(
+    h("div.row", {}, h("h2", {}, "My labels"),
+      ...[["done", "Labelled"], ["skipped", "Skipped"]].map(([kind, text]) =>
+        h("button", { "aria-pressed": kind === status, onclick: () => showMine(true, kind) }, `${text} (${count(kind)})`))),
+    h("p.quiet", {}, "Check that every mark sits on the right part. Click a picture to correct it."),
+    cards.length ? h("div.mines", {}, ...cards) : h("p", {}, "Nothing here yet."));
+}
+
+async function openSaved(to) {
+  const { name } = images[to];
+  if (index === to) points = STEPS.map(() => undefined);
+  drafts.delete(name); // show what was saved, as in the overview
+  await go(to);
+  if (ui) showMine(false);
+}
+
 // As large as fits on the screen, whatever its shape.
 function fit() {
   if (!ui) return;
@@ -158,6 +193,7 @@ function draw() {
     ? `Save, ${unseen} ${unseen === 1 ? "part" : "parts"} not visible (Enter)` : "Save and next (Enter)";
   ui.corner.disabled = ui.part.disabled = !step;
   ui.copy.disabled = !lastSaved;
+  ui.mine.textContent = ui.gallery.hidden ? `Check my labels (${done + skipped})` : "Back to marking";
   ui.parts.replaceChildren(...PARTS.map(([part, name, count], number) => {
     const mine = STEPS.map((s, i) => (s.key === part ? points[i] : 0)).filter((p) => p !== 0);
     const hidden = mine.filter((p) => p === null).length;
@@ -177,20 +213,22 @@ function draw() {
   drawMarks();
 }
 
-function drawMarks() {
+const drawMarks = () => renderMarks(ui.marks, points, STEPS[current]?.key);
+
+function renderMarks(box, points, now) {
   const shapes = PARTS.filter(([, , count]) => count > 1).map(([part, , count]) => {
     const seen = STEPS.map((s, i) => (s.key === part ? points[i] : null)).filter(Boolean);
     const side = part.endsWith("left") ? "left" : part.endsWith("right") ? "right" : part;
     const tag = seen.length === 4 ? "polygon" : "polyline";
     return seen.length > 1 ? `<${tag} class="${side}" points="${seen.map(([x, y]) => `${x * 100},${y * 100}`).join(" ")}"/>` : "";
   });
-  ui.marks.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${shapes.join("")}</svg>`;
+  box.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${shapes.join("")}</svg>`;
   points.forEach((point, i) => {
     if (!point) return;
-    const dot = h(STEPS[i].key === STEPS[current]?.key ? "b.now" : "b", { title: `${STEPS[i].name}, ${STEPS[i].place}` });
+    const dot = h(STEPS[i].key === now ? "b.now" : "b", { title: `${STEPS[i].name}, ${STEPS[i].place}` });
     dot.style.left = `${point[0] * 100}%`;
     dot.style.top = `${point[1] * 100}%`;
-    ui.marks.append(dot);
+    box.append(dot);
   });
 }
 
@@ -292,6 +330,7 @@ async function store(body) {
   if (!saved) return;
   if (saved.points) lastSaved = points;
   image.status = saved.status;
+  image.points = saved.points;
   drafts.delete(image.name);
   points = STEPS.map(() => undefined); // saved, so nothing to keep as a draft
   if (images.every((i) => i.status)) toast("Every picture is done");
@@ -314,7 +353,7 @@ function skip() {
 }
 
 function key(event) {
-  if (!ui?.ready || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  if (!ui?.ready || !ui.gallery.hidden || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
   const number = Number(event.key) - 1;
   const action = PARTS[number] ? () => choosePart(number) : {
     h: () => hide(1), j: () => hide(4), c: copyPrevious, s: skip, backspace: undo, enter: save,

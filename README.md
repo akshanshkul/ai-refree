@@ -75,7 +75,7 @@ This teaches a model, in a later phase, to find the pads, pegs and centre line b
 
 1. Copy JPG, PNG or WebP pictures into `table_images`. Folders inside it are fine.
 2. Open **Table labels** and click the parts that you can see. The magnifier helps with exact corners.
-3. Press Enter to save at any time. Parts you did not mark are saved as not visible. It then opens the next picture. You can stop and carry on any time.
+3. Press Enter to save at any time. Parts you did not mark are saved as not visible. **Check my labels** shows all your marks. It then opens the next picture. You can stop and carry on any time.
 
 | Key | Does |
 | --- | --- |
